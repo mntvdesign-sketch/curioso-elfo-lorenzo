@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curioso Elfo Lorenzo</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  #palco {
+    position: absolute; left: 50%; top: 50%;
+    width: 1920px; height: 1080px;
+    transform-origin: center;
+    padding: 72px 110px 0;
+    display: flex; flex-direction: column;
+  }
+  #contenuto { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+  /* ----------------------------------------------------- lobby */
+  .lobby { flex: 1; display: grid; grid-template-columns: 1fr 560px; gap: 110px; align-items: center; min-height: 0; }
+  .lobby .sx { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .p-grande { font-size: 28px; padding: 12px 34px; }
+  .t-lobby { font-size: 156px; margin: 40px 0 30px; max-width: 1050px; }
+  .sotto { font-size: 38px; line-height: 1.35; font-weight: 600; max-width: 900px; }
+  .sotto b { font-weight: 800; }
+  .contatore { display: flex; align-items: center; gap: 26px; margin-top: 54px; }
+  .contatore .n { font-family: var(--titolo); font-size: 150px; line-height: .8; min-width: 1ch; }
+  .contatore .l { font-size: 34px; line-height: 1.15; font-weight: 700; }
+  .contatore .l small { display: block; font-size: 24px; font-weight: 600; opacity: .6; margin-top: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 34px; max-height: 150px; overflow: hidden; }
+  .chips .chip { font-size: 28px; padding: 10px 24px; border: 2px solid var(--rosa); color: var(--rosa); }
+  .chips .chip.off { opacity: .4; border-style: dashed; }
+  body.regia .chips .chip { cursor: pointer; }
+  body.regia .chips .chip:hover { background: var(--rosa); color: var(--scuro); }
+  .dx { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+  .qr { width: 560px; height: 560px; padding: 46px; display: grid; place-items: center; border-radius: 34px; }
+  .qr { position: relative; }
+  .qr svg { width: 100%; height: 100%; display: block; transition: opacity .3s, filter .3s; }
+  .qr.attesa svg { opacity: .12; filter: blur(6px); }
+  .qr-msg { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 60px; text-align: center; font-size: 28px; line-height: 1.35; font-weight: 600; }
+  .qr-msg b { font-family: var(--titolo); font-size: 48px; line-height: 1.05; margin-bottom: 18px; }
+  .url b { font-family: var(--titolo); letter-spacing: .12em; margin-left: 8px; }
+  .url { font-size: 32px; font-weight: 700; }
+  .vuoto { font-size: 30px; opacity: .65; margin-top: 34px; }
+
+  /* ----------------------------------------------------- domanda */
+  .testa { display: flex; justify-content: center; align-items: center; position: relative; height: 84px; flex: none; }
+  .p-domanda { font-size: 28px; padding: 12px 34px; }
+  .timer { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 120px; height: 120px; }
+  .timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .timer .t { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--titolo); font-size: 46px; }
+  .timer.urgente .t { animation: pulsa .8s infinite; }
+  .timer.stop .t { font-family: var(--testo); font-size: 24px; font-weight: 800; letter-spacing: .08em; }
+  .domanda { text-align: center; margin: 40px auto 46px; max-width: 1560px; flex: none; text-wrap: balance; }
+  .griglia { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 30px; min-height: 0; }
+  .griglia .tessera { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 40px; gap: 16px; transition: opacity .3s; }
+  .griglia .num { font-size: 76px; }
+  .griglia .r { font-weight: 600; line-height: 1.12; text-wrap: balance; }
+  .piede { flex: none; min-height: 30px; padding-top: 26px; display: flex; justify-content: center; }
+  .puntini { display: flex; gap: 10px; flex-wrap: wrap; max-width: 760px; justify-content: center; }
+  .puntini span { font-size: 20px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--linea); color: var(--linea); font-weight: 700; }
+  .puntini span.si { background: var(--rosa); border-color: var(--rosa); color: var(--scuro); }
+  .tutti { animation: pulsa 1.4s infinite; }
+
+  /* ----------------------------------------------------- fine / chiusura */
+  .centro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .t-fine { font-size: 150px; margin: 44px 0 34px; max-width: 1500px; text-wrap: balance; }
+
+  /* ----------------------------------------------------- revisione */
+  .rev .domanda { margin: 28px auto 32px; }
+  .rev .tessera { position: relative; align-items: stretch; justify-content: flex-start; text-align: left; padding: 30px 36px; gap: 18px; overflow: hidden; }
+  .rev .tessera::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--quota, 0%); background: rgba(59, 30, 37, .08); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  .rev .tessera > * { position: relative; }
+  .rev .riga { display: flex; align-items: baseline; gap: 22px; }
+  .rev .num { font-size: 56px; }
+  .rev .r { flex: 1; font-weight: 700; }
+  .rev .conta { font-family: var(--titolo); font-size: 56px; line-height: 1; }
+  .rev .conta small { font-family: var(--testo); font-size: 22px; font-weight: 700; opacity: .6; margin-left: 6px; }
+  .rev .nomi { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; overflow: hidden; }
+  .rev .nomi .chip { background: var(--scuro); color: var(--rosa); font-size: 24px; padding: 8px 18px; }
+  .rev .nessuno { font-size: 24px; opacity: .5; font-weight: 600; }
+  .rev .badge { position: absolute; bottom: 0; right: 0; background: var(--scuro); color: var(--rosa); font-size: 18px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 10px 18px; border-radius: 16px 0 22px 0; }
+  .svela .rev .nomi .chip { animation: entra .5s cubic-bezier(.2,.8,.2,1) both; }
+  #sorpresa { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 8; opacity: 0; }
+  #sorpresa.on { animation: sorpresa 4.2s ease both; }
+  #sorpresa div { background: var(--rosa); color: var(--scuro); border-radius: 40px; padding: 60px 90px; text-align: center; box-shadow: 0 30px 120px rgba(0,0,0,.45); }
+  #sorpresa b { display: block; font-family: var(--titolo); font-size: 130px; line-height: 1; }
+  #sorpresa span { display: block; font-size: 42px; font-weight: 700; margin-top: 22px; }
+  @keyframes sorpresa { 0% { opacity: 0; transform: scale(.85); } 10%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.04); } }
+
+  /* ----------------------------------------------------- regia */
+  #basso { flex: none; height: 120px; margin: 0 -70px 0 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 30px; }
+  #stato { font-size: 32px; text-align: center; max-width: 1100px; }
+  #stato b { font-weight: 800; }
+  #regia { display: none; gap: 12px; align-items: center; justify-content: flex-end; }
+  body.regia #regia { display: flex; }
+  #regia button { font-size: 22px; font-weight: 700; padding: 12px 24px; border-radius: 999px; border: 2px solid var(--linea); color: var(--rosa); transition: background .15s, color .15s, opacity .15s; }
+  #regia button:hover { border-color: var(--rosa); }
+  #regia button.primo { background: var(--rosa); color: var(--scuro); border-color: var(--rosa); }
+  #regia button:disabled { opacity: .3; cursor: default; }
+  #regia button.icona { padding: 12px 16px; }
+  #marchio { font-family: var(--titolo); font-size: 26px; opacity: .45; white-space: nowrap; }
+  #avviso { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); background: var(--rosa); color: var(--scuro); padding: 14px 28px; border-radius: 999px; font-size: 24px; font-weight: 800; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9; }
+  #avviso.on { opacity: 1; }
+  .errore { margin-top: 28px; background: var(--rosa); color: var(--scuro); padding: 18px 26px; border-radius: 16px; font-size: 26px; max-width: 1000px; }
+</style>
+</head>
+<body class="regia">
+<div id="palco">
+  <div id="contenuto"></div>
+  <div id="basso"><div id="marchio"></div><div id="stato"></div><div id="regia"></div></div>
+  <div id="avviso"></div>
+  <div id="sorpresa"><div><b>Sorpresa! 😈</b><span>Le risposte non erano poi così anonime…</span></div></div>
+</div>
+
+<script src="qrcode.js"></script>
+<script src="peerjs.min.js"></script>
+<script>
+  // Se domande.js contiene un errore, lo mostro sullo schermo con il numero di riga.
+  addEventListener('error', (e) => {
+    if (e.filename && e.filename.includes('domande.js')) window.ERRORE_DOMANDE = `C'è un errore in domande.js alla riga ${e.lineno}: controlla virgole, virgolette e parentesi.`;
+  });
+</script>
+<script src="domande.js"></script>
+<script src="motore.js"></script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const palco = $('#palco'), contenuto = $('#contenuto'), regia = $('#regia');
+let stato = '';
+let V = null, offset = 0, ultimaChiave = '', ultimaSvela = '';
+
+// ------------------------------------------------------------ utilità
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dimDomanda = (t, rev) => { const n = t.length, k = rev ? .74 : 1; return Math.round(k * (n > 150 ? 54 : n > 110 ? 64 : n > 70 ? 76 : 90)); };
+const dimRisposta = (t, rev) => { const n = t.length, k = rev ? .78 : 1; return Math.round(k * (n > 70 ? 34 : n > 40 ? 42 : 54)); };
+
+function scala() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  palco.style.transform = `translate(-50%, -50%) scale(${s})`;
+}
+addEventListener('resize', scala); scala();
+
+let timerAvviso;
+function avviso(t) {
+  const a = $('#avviso'); a.textContent = t; a.classList.add('on');
+  clearTimeout(timerAvviso); timerAvviso = setTimeout(() => a.classList.remove('on'), 3500);
+}
+
+function qrSvg(testo) {
+  const qr = qrcode(0, 'M'); qr.addData(testo); qr.make();
+  const n = qr.getModuleCount(); let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}" fill="#3b1e25"/></svg>`;
+}
+
+// ------------------------------------------------------------ collegamento
+// Questa pagina è il "server": il motore (motore.js) tiene la partita e parla con i telefoni.
+async function cmd(azione, extra) {
+  const errore = await Motore.comando(azione, extra);
+  if (errore) avviso(errore);
+}
+
+// Evita che lo schermo del computer vada in stand-by durante la partita.
+let blocco = null;
+async function tieniAcceso() {
+  try { if (!blocco && 'wakeLock' in navigator && document.visibilityState === 'visible') { blocco = await navigator.wakeLock.request('screen'); blocco.onrelease = () => (blocco = null); } } catch (_) {}
+}
+document.addEventListener('visibilitychange', tieniAcceso);
+addEventListener('click', tieniAcceso);
+
+// ------------------------------------------------------------ disegno
+function disegna(forza) {
+  if (!V) return;
+  const k = `${V.fase}:${V.indice}`, k2 = `${k}:${!!V.svelati}`;
+  const nuova = k !== ultimaChiave, svelaOra = k2 !== ultimaSvela && V.fase === 'revisione' && V.svelati;
+  ultimaChiave = k; ultimaSvela = k2;
+  const f = { lobby, domanda, fine, revisione, chiusura }[V.fase];
+  stato = '';
+  contenuto.innerHTML = f ? f() : '';
+  $('#stato').innerHTML = stato;
+  if (nuova && contenuto.firstElementChild) contenuto.firstElementChild.classList.add('anima');
+  contenuto.classList.toggle('svela', svelaOra);
+  if (svelaOra && V.indice === 0) { const b = $('#sorpresa'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); }
+  $('#marchio').textContent = V.fase === 'lobby' ? '' : V.titolo;
+  disegnaRegia();
+  tic();
+}
+
+const connessi = () => V.giocatori.filter((g) => g.connesso);
+
+function lobby() {
+  const c = connessi().length, off = V.giocatori.length - c;
+  const chips = V.giocatori.map((g) => `<span class="chip ${g.connesso ? '' : 'off'}" data-id="${g.id}" title="Clic per rimuovere">${esc(g.nome)}</span>`).join('');
+  return `<div class="lobby">
+    <div class="sx">
+      <span class="pill p-grande">Quiz multiplayer</span>
+      <h1 class="titolo t-lobby">${esc(V.titolo)}</h1>
+      <p class="sotto">Inquadra il QR code con il telefono,<br>scegli un <b>nickname</b> ed entra in gioco.<br>Si risponde in forma <b>anonima</b> 🔒</p>
+      <div class="contatore">
+        <span class="n titolo">${c}</span>
+        <span class="l">${c === 1 ? 'giocatore<br>connesso' : 'giocatori<br>connessi'}${off ? `<small>${off} non ${off === 1 ? 'raggiungibile' : 'raggiungibili'}</small>` : ''}</span>
+      </div>
+      ${V.giocatori.length ? `<div class="chips">${chips}</div>` : `<p class="vuoto">In attesa dei primi giocatori…</p>`}
+      ${V.errore ? `<div class="errore">⚠️ ${esc(V.errore)}</div>` : !V.totale ? `<div class="errore">Non ci sono ancora domande: aggiungile in <b>domande.json</b>.</div>` : ''}
+    </div>
+    <div class="dx">
+      <div class="tessera qr ${Motore.rete === 'pronto' && !Motore.daFile ? '' : 'attesa'}">${qrSvg(Motore.urlGioco)}
+        ${Motore.daFile ? `<p class="qr-msg"><b>Apri il gioco dal sito</b>Questa pagina è aperta dal file sul computer: i telefoni non possono raggiungerla. Leggi LEGGIMI.md.</p>`
+          : Motore.rete === 'errore' ? `<p class="qr-msg"><b>Nessuna connessione</b>Serve internet per collegare i telefoni. Riprovo…</p>`
+          : Motore.rete !== 'pronto' ? `<p class="qr-msg"><b>Preparo la stanza…</b>Un attimo e il QR code è pronto.</p>` : ''}
+      </div>
+      <div class="url">Codice stanza <b>${esc(Motore.codice.toUpperCase())}</b></div>
+    </div>
+  </div>`;
+}
+
+function domanda() {
+  const q = V.domanda, ok = new Set(V.hannoRisposto), lista = connessi();
+  const risp = lista.filter((g) => ok.has(g.id)).length + V.giocatori.filter((g) => !g.connesso && ok.has(g.id)).length;
+  const tot = Math.max(lista.length, risp);
+  const tutti = tot > 0 && risp >= tot;
+  if (!V.aperta) stato = `Risposte chiuse 🔒`;
+  else if (tutti) stato = `<span class="tutti"><b>Tutti hanno risposto!</b></span>`;
+  else stato = `<b>${risp}</b> di <b>${tot}</b> hanno risposto`;
+  const puntini = V.giocatori.length <= 24 ? `<div class="puntini">${V.giocatori.map((g) => `<span class="${ok.has(g.id) ? 'si' : ''}">${esc(g.nome)}</span>`).join('')}</div>` : '';
+  return `<div class="${V.aperta ? '' : 'chiusa'}" style="flex:1;display:flex;flex-direction:column;min-height:0">
+    <div class="testa">
+      <span class="pill p-domanda">Domanda ${V.indice + 1} di ${V.totale}</span>
+      ${timerHtml()}
+    </div>
+    <h1 class="titolo domanda" style="font-size:${dimDomanda(q.testo)}px">${esc(q.testo)}</h1>
+    <div class="griglia">${q.risposte.map((r, i) => `
+      <div class="tessera"><span class="num">${i + 1}</span><span class="r" style="font-size:${dimRisposta(r)}px">${esc(r)}</span></div>`).join('')}
+    </div>
+    <div class="piede">${V.aperta ? puntini : ''}</div>
+  </div>`;
+}
+
+function timerHtml() {
+  if (!V.aperta) return `<div class="timer stop"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="rgba(243,201,195,.28)" stroke-width="6"/></svg><span class="t">STOP</span></div>`;
+  if (!V.scadenza) return '';
+  return `<div class="timer" id="timer"><svg viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(243,201,195,.2)" stroke-width="6"/>
+    <circle id="arco" cx="60" cy="60" r="54" fill="none" stroke="#f3c9c3" stroke-width="6" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0"/>
+  </svg><span class="t" id="sec"></span></div>`;
+}
+
+function fine() {
+  return `<div class="centro">
+    <span class="pill p-grande">Fine delle domande</span>
+    <h1 class="titolo t-fine">Vediamo com'è andata</h1>
+    <p class="sotto" style="max-width:none">Ripercorriamo le domande <b>una per una</b>.</p>
+  </div>`;
+}
+
+function revisione() {
+  const q = V.domanda, voti = V.voti || {}, conteggi = V.conteggi || q.risposte.map(() => 0);
+  const nomi = Object.fromEntries(V.giocatori.map((g) => [g.id, g.nome]));
+  const perRisposta = q.risposte.map(() => []);
+  for (const [id, s] of Object.entries(voti)) if (nomi[id] && perRisposta[s]) perRisposta[s].push(nomi[id]);
+  perRisposta.forEach((l) => l.sort((a, b) => a.localeCompare(b)));
+  const totVoti = conteggi.reduce((a, n) => a + n, 0);
+  const max = Math.max(...conteggi);
+  const piuVotate = conteggi.filter((n) => n === max).length;
+  if (V.svelati) {
+    const assenti = V.giocatori.filter((g) => voti[g.id] === undefined).map((g) => g.nome);
+    if (assenti.length) stato = `<span style="font-size:26px">Non hanno risposto: <b>${assenti.map(esc).join(', ')}</b></span>`;
+  }
+  return `<div class="rev" style="flex:1;display:flex;flex-direction:column;min-height:0">
+    <div class="testa"><span class="pill p-domanda">${V.svelati ? 'Chi ha votato cosa' : 'Risultati'} · ${V.indice + 1} di ${V.totale}</span></div>
+    <h1 class="titolo domanda" style="font-size:${dimDomanda(q.testo, true)}px">${esc(q.testo)}</h1>
+    <div class="griglia">${q.risposte.map((r, i) => {
+      const n = conteggi[i], l = perRisposta[i];
+      const quota = totVoti ? Math.round((n / totVoti) * 100) : 0;
+      const badge = max > 0 && n === max && piuVotate === 1 ? 'La più votata' : '';
+      const chips = !V.svelati ? '' : l.length
+        ? l.map((x, j) => `<span class="chip" style="animation-delay:${(i * 0.15 + j * 0.07).toFixed(2)}s">${esc(x)}</span>`).join('')
+        : '<span class="nessuno">Nessuno 🙈</span>';
+      return `<div class="tessera" style="--quota:${quota}%">
+        ${badge ? `<span class="badge">${badge}</span>` : ''}
+        <div class="riga"><span class="num">${i + 1}</span><span class="r" style="font-size:${dimRisposta(r, true)}px">${esc(r)}</span>
+          <span class="conta">${n}<small>${n === 1 ? 'voto' : 'voti'}</small></span></div>
+        <div class="nomi">${chips}</div>
+      </div>`; }).join('')}
+    </div>
+  </div>`;
+}
+
+function chiusura() {
+  return `<div class="centro">
+    <span class="pill p-grande">Fine partita</span>
+    <h1 class="titolo t-fine">Grazie per aver giocato!</h1>
+    <p class="sotto" style="max-width:none">Alla prossima curiosità dell'Elfo Lorenzo.</p>
+  </div>`;
+}
+
+// ------------------------------------------------------------ regia
+function disegnaRegia() {
+  const b = (az, testo, cls = '', dis = false, titolo = '') => `<button data-az="${az}" class="${cls}" ${dis ? 'disabled' : ''} title="${titolo}">${testo}</button>`;
+  const fs = b('schermo', '⛶', 'icona', false, 'Schermo intero (F)');
+  const re = b('ricomincia', '↺', 'icona', false, 'Ricomincia da capo');
+  const ultima = V.indice + 1 >= V.totale;
+  let h = '';
+  switch (V.fase) {
+    case 'lobby': h = fs + (V.giocatori.length ? b('nuovaStanza', 'Svuota sala', '', false, 'Rimuovi tutti i giocatori') : '') + b('avvia', 'Inizia il quiz →', 'primo', !V.totale || !connessi().length); break;
+    case 'domanda': h = fs + re + b('indietro', '←', 'icona', V.indice === 0) + (V.aperta ? b('chiudi', 'Chiudi risposte') : '') + b('avanti', ultima ? 'Concludi →' : 'Avanti →', 'primo'); break;
+    case 'fine': h = fs + re + b('indietro', '←', 'icona') + b('avanti', 'Ripercorriamo →', 'primo'); break;
+    case 'revisione': h = fs + re + b('indietro', '←', 'icona') + b('avanti', ultima && V.svelati ? 'Fine →' : 'Avanti →', 'primo', false, V.svelati ? '' : 'Svela i nomi'); break;
+    case 'chiusura': h = fs + b('indietro', '←', 'icona') + b('ricomincia', 'Nuova partita ↺', 'primo'); break;
+  }
+  regia.innerHTML = h;
+}
+
+function azione(az) {
+  if (az === 'schermo') return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+  if (az === 'nuovaStanza' && !confirm('Rimuovere tutti i giocatori dalla sala? Dovranno rientrare col loro nickname.')) return;
+  if (az === 'ricomincia' && V.fase !== 'chiusura' && !confirm('Ricominciare da capo? Le risposte date finora andranno perse (i giocatori restano collegati).')) return;
+  cmd(az);
+}
+
+regia.addEventListener('click', (e) => { const t = e.target.closest('button'); if (t && !t.disabled) azione(t.dataset.az); });
+
+contenuto.addEventListener('click', (e) => {
+  const c = e.target.closest('.chips .chip');
+  if (!c) return;
+  if (confirm(`Rimuovere "${c.textContent}" dal gioco?`)) cmd('rimuovi', { id: c.dataset.id });
+});
+
+addEventListener('keydown', (e) => {
+  if (!V || e.target.tagName === 'INPUT') return;
+  if (e.key === 'f' || e.key === 'F') return azione('schermo');
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    if (V.fase === 'chiusura') return;
+    if (V.fase === 'lobby' && (!V.totale || !connessi().length)) return;
+    cmd('avanti');
+  }
+  if (e.key === 'ArrowLeft') cmd('indietro');
+});
+
+// ------------------------------------------------------------ timer
+function tic() {
+  const sec = document.getElementById('sec'), arco = document.getElementById('arco');
+  if (!sec || !V || !V.scadenza) return;
+  const resto = Math.max(0, V.scadenza - (Date.now() + offset));
+  sec.textContent = Math.ceil(resto / 1000);
+  arco.setAttribute('stroke-dashoffset', String(339.3 * (1 - resto / V.durata)));
+  document.getElementById('timer').classList.toggle('urgente', resto <= 5000);
+}
+setInterval(tic, 200);
+
+Motore.avvia(() => { V = Motore.vista(); offset = 0; disegna(); });
+</script>
+</body>
+</html>

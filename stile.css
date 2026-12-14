@@ -1,0 +1,94 @@
+/* Curioso Elfo Lorenzo — stile condiviso (schermo grande + telefoni) */
+
+@font-face {
+  font-family: 'Bricolage';
+  src: url(fonts/bricolage-800.woff2) format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Figtree';
+  src: url(fonts/figtree.woff2) format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+:root {
+  --fondo: #3b1e25;
+  --fondo-2: #4a2830;
+  --rosa: #f3c9c3;
+  --rosa-chiaro: #f8ddd9;
+  --scuro: #3b1e25;
+  --muto: #a3848a;
+  --linea: rgba(243, 201, 195, 0.28);
+  --titolo: 'Bricolage', 'Arial Black', system-ui, sans-serif;
+  --testo: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--fondo);
+  color: var(--rosa);
+  font-family: var(--testo);
+  font-weight: 600;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pill {
+  display: inline-block;
+  border: 2px solid var(--rosa);
+  border-radius: 999px;
+  font-family: var(--testo);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.titolo {
+  font-family: var(--titolo);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  color: var(--rosa);
+}
+
+.tessera {
+  background: var(--rosa);
+  color: var(--scuro);
+  border-radius: 22px;
+}
+
+.num {
+  font-family: var(--titolo);
+  font-weight: 800;
+  color: var(--muto);
+  line-height: 1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+@keyframes entra {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pulsa {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.anima > * { animation: entra 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anima > *:nth-child(2) { animation-delay: 0.06s; }
+.anima > *:nth-child(3) { animation-delay: 0.12s; }
+.anima > *:nth-child(4) { animation-delay: 0.18s; }
+.anima > *:nth-child(5) { animation-delay: 0.24s; }
