@@ -69,24 +69,26 @@
 <div id="sorpresa"><div><b>Sorpresa! 😈</b><span>Le risposte non erano poi così anonime…</span></div></div>
 <div id="app"><div class="centro"><p class="testo">Collegamento al gioco…</p></div></div>
 
-<script src="peerjs.min.js"></script>
+<script src="mqtt.min.js"></script>
+<script src="rete.js"></script>
 <script>
 'use strict';
 const app = document.getElementById('app');
 const prova = new URLSearchParams(location.search).has('prova'); // più giocatori di prova sullo stesso PC
 const mem = prova ? sessionStorage : localStorage;
-let id = mem.getItem('elfo-id');
+let id = mem.getItem('elfo-id'), token = mem.getItem('elfo-token');
 let V = null, offset = 0, ultimaChiave = '', ultimaSvela = '', miaLocale = null, inviando = false, cambiaNome = false;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const io = () => V && V.io && V.giocatori.find((g) => g.id === V.io);
 
 // ------------------------------------------------------------ collegamento
-// Il telefono si collega direttamente allo schermo grande (WebRTC tramite PeerJS).
-const PREFISSO = 'curiosoelfo-';
-const CODICE = decodeURIComponent(location.hash.slice(1)).trim().toLowerCase();
-const SERVER = new URLSearchParams(location.search).get('server');
-let peer = null, conn = null, ultimoContatto = 0, ultimoTentativo = 0, ridN = 0;
+// Il telefono parla con lo schermo grande attraverso rete.js (messaggi cifrati via un postino pubblico).
+// Il QR code contiene: codice stanza . numero del postino . chiave di cifratura
+const [CODICE = '', POSTINO = '0', CHIAVE = ''] = decodeURIComponent(location.hash.slice(1)).trim().split('.');
+const CID = Rete.esadecimale(8); // questo telefono, per questa visita
+const argomento = (fine) => `${Rete.BASE}${CODICE.toLowerCase()}/${fine}`;
+let linea = null, C = null, P = null, ultimoContatto = 0, ridN = 0, inizio = Date.now();
 const attese = new Map();
 
 function rete(ok, testo) {
@@ -100,41 +102,26 @@ function messaggio(titolo, testo) {
   ultimaChiave = '';
 }
 
-function opzioniPeer() {
-  const o = { debug: 1 };
-  if (SERVER) {
-    const [host, porta] = SERVER.split(':');
-    Object.assign(o, { host, port: Number(porta) || 443, path: '/', secure: !/^(localhost|127\.|192\.168\.|10\.)/.test(host) });
-  }
-  return o;
-}
+const invia = (m) => linea && linea.invia(argomento('h'), { ...m, cid: CID });
+const ciao = () => invia({ tipo: 'ciao', id, token });
 
-function apri() {
-  if (peer) try { peer.destroy(); } catch (_) {}
-  peer = new Peer(opzioniPeer());
-  peer.on('open', connetti);
-  peer.on('error', (e) => {
-    if (e.type === 'peer-unavailable') {
-      rete(false, 'Cerco lo schermo del gioco…');
-      if (!V) messaggio('Partita non trovata', 'Lo schermo del gioco è acceso? Riprovo da solo tra qualche secondo…');
-    } else if (!V) rete(false, 'Connessione assente, riprovo…');
+async function apri() {
+  let chiave;
+  try { chiave = await Rete.importaChiave(CHIAVE); }
+  catch (_) { return messaggio('QR code non valido', 'Inquadra di nuovo il QR code che vedi sullo schermo grande.'); }
+  linea = Rete.collega({
+    url: Rete.urlPostino(Number(POSTINO) || 0),
+    chiave,
+    iscrizioni: [argomento('tutti'), argomento('c/' + CID)],
+    eventi: {
+      collegato() { ciao(); },
+      scollegato() { rete(false); },
+      messaggio(_, m) { ricevi(m); },
+    },
   });
 }
 
-function connetti() {
-  if (!peer || !peer.open) return;
-  if (conn) try { conn.close(); } catch (_) {}
-  ultimoTentativo = Date.now();
-  const c = (conn = peer.connect(PREFISSO + CODICE, { reliable: true }));
-  c.on('open', () => {
-    if (c !== conn) return;
-    ultimoContatto = Date.now();
-    c.send({ tipo: 'ciao', id });
-  });
-  c.on('data', (m) => { if (c === conn) ricevi(m); });
-  c.on('close', () => { if (c === conn) rete(false); });
-}
-
+// Lo stato comune (C) arriva a tutti; quello personale (P: chi sono e la MIA risposta) solo a me.
 function ricevi(m) {
   if (!m || typeof m !== 'object') return;
   ultimoContatto = Date.now();
@@ -144,41 +131,46 @@ function ricevi(m) {
     if (a) { attese.delete(m.rid); m.ok ? a.ok(m) : a.ko(new Error(m.errore || 'Errore')); }
     return;
   }
-  if (m.tipo !== 'vista') return;
+  if (m.tipo === 'vista' && m.v) C = m.v;
+  else if (m.tipo === 'io' && m.p) P = m.p;
+  else return;
+  if (!C || !P) return; // aspetto di avere entrambi
   const prima = V;
-  V = m.v; offset = V.ora - Date.now();
-  if (id && !V.io) { id = null; mem.removeItem('elfo-id'); } // rimosso, o partita ricominciata da zero
+  V = { ...C, io: P.io, mia: P.k === `${C.fase}:${C.indice}` ? P.mia : null };
+  offset = V.ora - Date.now();
+  if (m.tipo === 'io' && id && !P.io) { id = token = null; mem.removeItem('elfo-id'); mem.removeItem('elfo-token'); } // rimosso, o sala svuotata
   if (V.fase === 'domanda' && (!prima || prima.fase !== 'domanda' || prima.indice !== V.indice)) {
     miaLocale = null;
     if (navigator.vibrate) navigator.vibrate(60);
   }
+  if (V.fase !== 'domanda') miaLocale = null;
   disegna();
 }
 
-// Manda un messaggio allo schermo e aspetta la risposta.
+// Manda una richiesta allo schermo e aspetta la risposta.
 function chiedi(m) {
   return new Promise((ok, ko) => {
-    if (!conn || !conn.open) return ko(new Error('Non sei collegato: riprovo a collegarmi…'));
+    if (!linea || !linea.collegato) return ko(new Error('Non sei collegato: riprovo a collegarmi…'));
     const rid = ++ridN;
     attese.set(rid, { ok, ko });
-    conn.send({ ...m, rid });
+    invia({ ...m, rid });
     setTimeout(() => { if (attese.delete(rid)) ko(new Error('Lo schermo non risponde, riprova')); }, 8000);
   });
 }
 
-// Controllo continuo: tiene viva la connessione e la ripristina se cade (telefono bloccato, Wi-Fi…).
-function controlla() {
-  if (!CODICE) return;
-  if (!peer || peer.destroyed) return apri();
-  if (peer.disconnected) { try { peer.reconnect(); } catch (_) { apri(); } return; }
-  if (!peer.open) return;
-  if (conn && conn.open) {
-    conn.send({ tipo: 'ping' });
-    if (Date.now() - ultimoContatto > 12000) { rete(false); connetti(); }
-  } else if (Date.now() - ultimoTentativo > 7000) connetti();
-}
-setInterval(controlla, 4000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { controlla(); tieniAcceso(); } });
+// Ogni 4 secondi: "ci sono!" allo schermo. Se lo schermo tace, mostro che sto riprovando.
+setInterval(() => {
+  if (!linea) return;
+  if (linea.collegato) invia({ tipo: 'ping', id, token });
+  const silenzio = Date.now() - (ultimoContatto || inizio);
+  if (silenzio > 12000) {
+    rete(false, linea.collegato ? 'Cerco lo schermo del gioco…' : 'Riconnessione…');
+    if (!V && silenzio > 15000) messaggio('Non trovo lo schermo', 'Controlla che la pagina del gioco sia aperta sul computer e che il telefono sia collegato a internet. Continuo a riprovare…');
+  }
+}, 4000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { tieniAcceso(); if (linea && linea.collegato) ciao(); }
+});
 
 // Evita che il telefono si spenga durante la partita (funziona sui siti https).
 let blocco = null;
@@ -228,8 +220,9 @@ function preparaForm() {
     if (!nome) { msg.textContent = 'Scrivi un nickname 🙂'; inp.focus(); return; }
     document.getElementById('vai').disabled = true;
     try {
-      const r = await chiedi({ tipo: 'entra', nome, id });
-      id = r.id; mem.setItem('elfo-id', id); mem.setItem('elfo-nome', nome);
+      const r = await chiedi({ tipo: 'entra', nome, id, token });
+      id = r.id; token = r.token;
+      mem.setItem('elfo-id', id); mem.setItem('elfo-token', token); mem.setItem('elfo-nome', nome);
       cambiaNome = false; ultimaChiave = '';
       tieniAcceso();
       disegna();
@@ -336,8 +329,8 @@ function tic() {
 }
 setInterval(tic, 200);
 
-if (!CODICE) messaggio('Inquadra il QR code', 'Per entrare nel gioco inquadra il QR code che vedi sullo schermo grande.');
-else if (typeof Peer === 'undefined') messaggio('Ops!', 'Non riesco a caricare il gioco. Ricarica la pagina.');
+if (!CODICE || !CHIAVE) messaggio('Inquadra il QR code', 'Per entrare nel gioco inquadra il QR code che vedi sullo schermo grande.');
+else if (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle) messaggio('Ops!', 'Questo browser non riesce ad aprire il gioco. Prova con Chrome o Safari aggiornati.');
 else apri();
 </script>
 </body>

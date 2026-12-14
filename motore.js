@@ -1,21 +1,19 @@
 'use strict';
 // Curioso Elfo Lorenzo — motore del gioco.
-// Gira nel browser dello SCHERMO GRANDE, che fa da "server": i telefoni si collegano
-// direttamente a lui (WebRTC, tramite PeerJS). Nessun programma da installare.
+// Gira nel browser dello SCHERMO GRANDE, che fa da "regia": tiene la partita e parla con i
+// telefoni attraverso rete.js (messaggi cifrati via un postino pubblico). Nessun programma da installare.
 
 const Motore = (() => {
-  const PREFISSO = 'curiosoelfo-';
   const MAX_NOME = 16;
-  const MEMORIA = 'elfo-partita';
+  const MEMORIA = 'elfo-partita-v2';
   const SCADENZA_MEMORIA = 8 * 3600 * 1000; // una partita salvata vale 8 ore
-  const SERVER = new URLSearchParams(location.search).get('server'); // facoltativo, per un PeerServer proprio
 
   let quiz = carica();
-  let giocatori = new Map(); // id -> { id, nome }
-  const clienti = new Set(); // { conn, id, ultimo }
+  let giocatori = new Map(); // id -> { id, nome, token }
+  const clienti = new Map(); // cid (un telefono collegato) -> { cid, id, ultimo, ultimaP }
   let partita = nuovaPartita();
-  let codice = null;
-  let peer = null;
+  let codice = null, chiaveTesto = null, postino = 0;
+  let chiave = null, linea = null;
   let rete = 'collegamento'; // collegamento | pronto | errore
   let timerDomanda = null, timerTutti = null;
   let alCambio = () => {};
@@ -70,7 +68,7 @@ const Motore = (() => {
 
   function salva() {
     try {
-      localStorage.setItem(MEMORIA, JSON.stringify({ quando: Date.now(), codice, giocatori: [...giocatori.values()], partita }));
+      localStorage.setItem(MEMORIA, JSON.stringify({ quando: Date.now(), codice, chiaveTesto, postino, giocatori: [...giocatori.values()], partita }));
     } catch (_) { /* memoria piena o disattivata: pazienza */ }
   }
 
@@ -79,6 +77,8 @@ const Motore = (() => {
       const m = JSON.parse(localStorage.getItem(MEMORIA) || 'null');
       if (!m || Date.now() - m.quando > SCADENZA_MEMORIA) return false;
       codice = m.codice;
+      chiaveTesto = m.chiaveTesto;
+      postino = m.postino || 0;
       giocatori = new Map(m.giocatori.map((g) => [g.id, g]));
       partita = { ...nuovaPartita(), ...m.partita };
       if (partita.fase === 'domanda' && partita.aperta) {
@@ -94,7 +94,7 @@ const Motore = (() => {
 
   function connessioni(id) {
     let n = 0;
-    for (const c of clienti) if (c.id === id) n++;
+    for (const c of clienti.values()) if (c.id === id) n++;
     return n;
   }
 
@@ -135,12 +135,25 @@ const Motore = (() => {
     return v;
   }
 
-  function invia(c, m) {
-    try { if (c.conn.open) c.conn.send(m); } catch (_) { /* connessione già chiusa */ }
+  const argomento = (fine) => `${Rete.BASE}${codice}/${fine}`;
+  const inviaA = (cid, m) => linea && linea.invia(argomento('c/' + cid), m);
+
+  // Dati personali di un telefono: chi è e cosa ha risposto alla domanda in corso (solo la SUA risposta).
+  function personale(c) {
+    const r = partita.risposte[partita.indice] || {};
+    const io = c.id && giocatori.has(c.id) ? c.id : null;
+    return { k: `${partita.fase}:${partita.indice}`, io, mia: io && r[io] !== undefined ? r[io] : null };
   }
 
+  // Manda a tutti lo stato comune, e a ciascun telefono i suoi dati personali se sono cambiati.
   function trasmetti() {
-    for (const c of clienti) invia(c, { tipo: 'vista', v: vista(c.id) });
+    if (linea) {
+      linea.invia(argomento('tutti'), { tipo: 'vista', v: vista() });
+      for (const c of clienti.values()) {
+        const p = personale(c), testo = JSON.stringify(p);
+        if (testo !== c.ultimaP) { c.ultimaP = testo; inviaA(c.cid, { tipo: 'io', p }); }
+      }
+    }
     salva();
     alCambio();
   }
@@ -205,7 +218,7 @@ const Motore = (() => {
         clearTimeout(timerTutti);
         partita = nuovaPartita();
         giocatori.clear();
-        for (const c of clienti) { c.id = null; invia(c, { tipo: 'vista', v: vista(null) }); }
+        for (const c of clienti.values()) c.id = null;
         localStorage.removeItem(MEMORIA);
         await ricaricaDomande();
         break;
@@ -239,7 +252,7 @@ const Motore = (() => {
       case 'rimuovi':
         giocatori.delete(dati.id);
         for (const r of partita.risposte) if (r) delete r[dati.id];
-        for (const c of clienti) if (c.id === dati.id) c.id = null;
+        for (const c of clienti.values()) if (c.id === dati.id) c.id = null;
         break;
       default:
         errore = 'Comando sconosciuto';
@@ -264,36 +277,48 @@ const Motore = (() => {
   }
 
   function nuovoId() {
-    return [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return Rete.esadecimale(6);
   }
 
+  const tokenValido = (id, token) => typeof id === 'string' && giocatori.has(id) && giocatori.get(id).token === token;
+
   // Messaggi in arrivo dai telefoni. Tutto ciò che arriva va considerato non affidabile.
-  function ricevi(c, m) {
-    if (!m || typeof m !== 'object') return;
+  function ricevi(m) {
+    if (!m || typeof m !== 'object' || typeof m.cid !== 'string' || m.cid.length > 40) return;
+    const nuovo = !clienti.has(m.cid);
+    const c = clienti.get(m.cid) || { cid: m.cid, id: null, ultimo: 0, ultimaP: null };
     c.ultimo = Date.now();
-    const esito = (dati) => invia(c, { tipo: 'esito', rid: m.rid, ...dati });
+    const esito = (dati) => inviaA(c.cid, { tipo: 'esito', rid: m.rid, ...dati });
 
-    if (m.tipo === 'ping') return invia(c, { tipo: 'pong' });
-
-    if (m.tipo === 'ciao') {
-      c.id = typeof m.id === 'string' && giocatori.has(m.id) ? m.id : null;
-      clienti.add(c);
+    if (m.tipo === 'ciao' || (m.tipo === 'ping' && nuovo)) {
+      // un telefono si (ri)presenta: se ha un nickname valido lo riconosco
+      c.id = tokenValido(m.id, m.token) ? m.id : null;
+      c.ultimaP = null;
+      clienti.set(c.cid, c);
+      inviaA(c.cid, { tipo: 'vista', v: vista() });
       controllaTutti();
       return trasmetti();
     }
 
+    if (m.tipo === 'ping') {
+      // risposta al "ci sei?": i dati personali, che servono anche a recuperare messaggi persi
+      return inviaA(c.cid, { tipo: 'io', p: personale(c) });
+    }
+
+    clienti.set(c.cid, c);
+
     if (m.tipo === 'entra') {
       const base = pulisciNome(m.nome);
       if (!base) return esito({ ok: false, errore: 'Scrivi un nickname' });
-      let g = typeof m.id === 'string' && giocatori.get(m.id);
+      let g = tokenValido(m.id, m.token) && giocatori.get(m.id);
       if (g) g.nome = nomeUnico(base, g.id);
       else {
-        g = { id: nuovoId(), nome: nomeUnico(base) };
+        g = { id: nuovoId(), nome: nomeUnico(base), token: Rete.esadecimale(12) };
         giocatori.set(g.id, g);
       }
       c.id = g.id;
-      clienti.add(c);
-      esito({ ok: true, id: g.id, nome: g.nome });
+      c.ultimaP = null;
+      esito({ ok: true, id: g.id, nome: g.nome, token: g.token });
       return trasmetti();
     }
 
@@ -310,80 +335,66 @@ const Motore = (() => {
     }
   }
 
-  function congeda(c) {
-    if (!clienti.delete(c)) return;
-    try { c.conn.close(); } catch (_) {}
-    controllaTutti();
-    trasmetti();
-  }
-
   // I telefoni mandano un "ping" ogni 4 secondi: chi tace da 15 secondi è considerato scollegato
-  // (telefono bloccato, uscito dal Wi-Fi…). Quando torna, si ricollega da solo.
+  // (telefono bloccato, senza rete…). Quando torna, si ricollega da solo.
   setInterval(() => {
     const ora = Date.now();
-    for (const c of [...clienti]) if (ora - (c.ultimo || 0) > 15000) congeda(c);
+    let cambiato = false;
+    for (const c of [...clienti.values()]) if (ora - c.ultimo > 15000) { clienti.delete(c.cid); cambiato = true; }
+    if (cambiato) { controllaTutti(); trasmetti(); }
   }, 3000);
+
+  // Ogni 5 secondi ripeto lo stato a tutti: se un messaggio si perde per strada, si recupera subito.
+  setInterval(() => { if (linea && linea.collegato) linea.invia(argomento('tutti'), { tipo: 'vista', v: vista() }); }, 5000);
 
   // ------------------------------------------------------------ rete
 
-  function opzioniPeer() {
-    const o = { debug: 1 };
-    if (SERVER) {
-      const [host, porta] = SERVER.split(':');
-      Object.assign(o, { host, port: Number(porta) || 443, path: '/', secure: !/^(localhost|127\.|192\.168\.|10\.)/.test(host) });
-    }
-    return o;
-  }
-
-  function apriStanza(tentativo = 0) {
-    rete = 'collegamento';
+  // Provo i postini uno dopo l'altro finché uno risponde; poi resto su quello (si ricollega da solo).
+  function apriLinea(tentativo = 0) {
+    const ordine = Rete.POSTINO_PROPRIO ? [0] : [postino, ...Rete.POSTINI.map((_, i) => i).filter((i) => i !== postino)];
+    const i = ordine[tentativo % ordine.length];
+    rete = tentativo >= ordine.length ? 'errore' : 'collegamento';
     alCambio();
-    peer = new Peer(PREFISSO + codice, opzioniPeer());
-    peer.on('open', () => { rete = 'pronto'; alCambio(); });
-    peer.on('connection', (conn) => {
-      const c = { conn, id: null, ultimo: Date.now() };
-      conn.on('data', (m) => ricevi(c, m));
-      conn.on('close', () => congeda(c));
-      conn.on('error', () => congeda(c));
-    });
-    peer.on('disconnected', () => {
-      // persa la linea col "centralino": le partite in corso continuano, ma i nuovi telefoni non entrano
-      rete = 'collegamento';
-      alCambio();
-      setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000);
-    });
-    peer.on('error', (e) => {
-      if (e.type === 'unavailable-id') {
-        // il codice è ancora "occupato" (es. pagina appena ricaricata): riprovo, poi ne scelgo un altro
-        peer.destroy();
-        if (tentativo >= 4) { codice = nuovoCodice(); salva(); }
-        setTimeout(() => apriStanza(tentativo >= 4 ? 0 : tentativo + 1), 2500);
-        return;
-      }
-      if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(e.type)) {
-        rete = 'errore';
-        alCambio();
-        setTimeout(() => {
-          if (peer.destroyed) apriStanza();
-          else if (peer.disconnected) peer.reconnect();
-        }, 4000);
-      }
+    const l = Rete.collega({
+      url: Rete.urlPostino(i),
+      chiave,
+      iscrizioni: [argomento('h')],
+      riprova: false,
+      eventi: {
+        collegato() {
+          linea = l;
+          if (postino !== i) { postino = i; salva(); } // il QR code cambia di conseguenza
+          rete = 'pronto';
+          trasmetti();
+        },
+        scollegato() { rete = 'collegamento'; alCambio(); },
+        fallito() { setTimeout(() => apriLinea(tentativo + 1), tentativo + 1 >= ordine.length ? 3000 : 200); },
+        messaggio(_, m) { ricevi(m); },
+      },
     });
   }
 
   function urlGioco() {
     let base = quiz.indirizzo || location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
     if (!base.endsWith('/')) base += '/';
-    return `${base}gioca.html${SERVER ? '?server=' + encodeURIComponent(SERVER) : ''}#${codice}`;
+    const extra = Rete.POSTINO_PROPRIO ? '?broker=' + encodeURIComponent(Rete.POSTINO_PROPRIO) : '';
+    return `${base}gioca.html${extra}#${codice}.${postino}.${chiaveTesto}`;
   }
 
-  function avvia(fn) {
+  async function avvia(fn) {
     alCambio = fn;
-    if (!ripristina() || !codice) codice = nuovoCodice();
+    if (!ripristina() || !codice || !chiaveTesto) {
+      codice = nuovoCodice();
+      chiaveTesto = Rete.b64.da(Rete.casuale(16));
+      postino = 0;
+      giocatori.clear();
+      partita = nuovaPartita();
+    }
     salva();
-    if (typeof Peer === 'undefined') { rete = 'errore'; alCambio(); return; }
-    apriStanza();
-    trasmetti();
+    alCambio();
+    if (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle) { rete = 'errore'; alCambio(); return; }
+    chiave = await Rete.importaChiave(chiaveTesto);
+    apriLinea();
   }
 
   return {

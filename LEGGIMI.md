@@ -6,10 +6,13 @@ Ogni giocatore entra col **proprio smartphone** inquadrando il QR code e sceglie
 
 ## Come funziona
 
-La pagina dello schermo grande fa da "regia": tiene la partita e i telefoni si collegano
-**direttamente** a lei (tecnologia WebRTC, tramite il servizio gratuito PeerJS).
+La pagina dello schermo grande fa da "regia": tiene la partita e scambia messaggi con i telefoni
+attraverso un "postino" pubblico e gratuito (un server MQTT via WebSocket sicuro, come una chat).
+I messaggi sono **cifrati** con una chiave casuale contenuta solo nel QR code: il postino non può leggerli.
+Se il primo postino non risponde, il gioco ne prova automaticamente un altro.
 
 - Serve **internet** su computer e telefoni (Wi-Fi o anche 4G/5G: non serve essere sulla stessa rete).
+- Funziona su qualsiasi rete, perché non serve una connessione diretta tra i dispositivi.
 - La cartella del gioco va messa **online una volta** su un sito gratuito, perché i telefoni
   devono poter aprire la pagina dal QR code (vedi sotto). Non serve nessun server: sono solo file.
 
@@ -102,14 +105,16 @@ window.DOMANDE = {
 | `motore.js` | Regole del gioco e collegamento con i telefoni |
 | `domande.js` | Le domande (l'unico file da modificare di solito) |
 | `stile.css`, `fonts/` | Grafica |
-| `peerjs.min.js`, `qrcode.js` | Librerie per la connessione e il QR code (licenza MIT) |
+| `rete.js` | Comunicazione cifrata tra schermo e telefoni |
+| `mqtt.min.js`, `qrcode.js` | Librerie per la connessione e il QR code (licenza MIT) |
 
 ## Se qualcosa non va
 
 - **Il QR code resta sfocato con "Nessuna connessione"**: il computer non è collegato a internet,
-  oppure la rete blocca il servizio (succede in alcune reti aziendali). Prova un'altra rete o l'hotspot del telefono.
-- **Un telefono resta su "Cerco lo schermo del gioco…"**: controlla che la pagina dello schermo grande sia aperta
-  e in primo piano. Su alcune reti molto restrittive la connessione diretta non riesce: prova col 4G.
+  oppure la rete blocca i postini (succede in alcune reti aziendali). Prova un'altra rete o l'hotspot del telefono.
+- **Un telefono resta su "Non trovo lo schermo"**: controlla che la pagina dello schermo grande sia aperta
+  e che il telefono abbia internet. Se avevi lo schermo aperto da prima di un aggiornamento, ricaricalo e
+  fai inquadrare di nuovo il QR code.
 - **Provare da solo sul computer**: apri lo schermo, poi apri più schede con l'indirizzo del QR code
   aggiungendo `?prova` prima del `#` (es. `.../gioca.html?prova#hbzmh`): ognuna è un giocatore diverso.
-- **Servizio PeerJS proprio** (per esperti): aggiungi `?server=host:porta` all'indirizzo dello schermo.
+- **Postino proprio** (per esperti): aggiungi `?broker=wss://indirizzo:porta/mqtt` all'indirizzo dello schermo.
