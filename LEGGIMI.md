@@ -1,4 +1,4 @@
-# Curioso Elfo Lorenzo — quiz multiplayer
+# Il Curioso Elfo Lorenzo — quiz multiplayer
 
 Solo file HTML: niente programmi da installare.
 Il **computer** collegato alla TV o al proiettore apre la pagina del gioco (lo schermo grande, 16:9).
@@ -74,7 +74,7 @@ Apri `domande.js` con un editor di testo e sostituisci le domande di prova:
 
 ```js
 window.DOMANDE = {
-  titolo: "Curioso Elfo Lorenzo",
+  titolo: "Il Curioso Elfo Lorenzo",
   secondiPerDomanda: 30,
   domande: [
     {

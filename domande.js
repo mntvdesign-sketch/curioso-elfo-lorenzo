@@ -1,12 +1,12 @@
 // ============================================================================
-//  CURIOSO ELFO LORENZO — LE DOMANDE
+//  IL CURIOSO ELFO LORENZO — LE DOMANDE
 //  Modifica il testo tra virgolette. Ogni domanda ha da 2 a 4 risposte.
 //  Attenzione a virgole e parentesi: se sbagli, lo schermo te lo segnala.
 //  "secondi" (facoltativo) cambia il timer di una sola domanda; 0 = nessun timer.
 // ============================================================================
 
 window.DOMANDE = {
-  titolo: "Curioso Elfo Lorenzo",
+  titolo: "Il Curioso Elfo Lorenzo",
   secondiPerDomanda: 30,
 
   // Facoltativo: l'indirizzo web dove hai pubblicato il gioco. Serve solo se apri

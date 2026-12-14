@@ -1,5 +1,5 @@
 'use strict';
-// Curioso Elfo Lorenzo — comunicazione tra schermo grande e telefoni.
+// Il Curioso Elfo Lorenzo — comunicazione tra schermo grande e telefoni.
 //
 // Schermo e telefoni non si collegano direttamente: si scambiano messaggi attraverso un
 // "postino" pubblico e gratuito (un server MQTT raggiungibile via WebSocket sicuro, come una chat).

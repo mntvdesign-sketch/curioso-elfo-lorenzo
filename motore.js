@@ -1,5 +1,5 @@
 'use strict';
-// Curioso Elfo Lorenzo — motore del gioco.
+// Il Curioso Elfo Lorenzo — motore del gioco.
 // Gira nel browser dello SCHERMO GRANDE, che fa da "regia": tiene la partita e parla con i
 // telefoni attraverso rete.js (messaggi cifrati via un postino pubblico). Nessun programma da installare.
 
@@ -21,7 +21,7 @@ const Motore = (() => {
   // ------------------------------------------------------------ domande
 
   function carica() {
-    const vuoto = { titolo: 'Curioso Elfo Lorenzo', secondi: 30, domande: [], indirizzo: '' };
+    const vuoto = { titolo: 'Il Curioso Elfo Lorenzo', secondi: 30, domande: [], indirizzo: '' };
     const dati = window.DOMANDE;
     if (!dati || typeof dati !== 'object') return { ...vuoto, errore: window.ERRORE_DOMANDE || 'Non trovo le domande: controlla il file domande.js' };
     const domande = (Array.isArray(dati.domande) ? dati.domande : [])
