@@ -56,7 +56,7 @@ const Motore = (() => {
 
   function nuovaPartita() {
     // fasi: lobby -> domanda -> fine -> revisione -> chiusura
-    return { fase: 'lobby', indice: 0, aperta: false, scadenza: null, durata: null, svelati: false, risposte: [] };
+    return { fase: 'lobby', indice: 0, aperta: false, scaduto: false, scadenza: null, durata: null, svelati: false, risposte: [] };
   }
 
   function nuovoCodice() {
@@ -83,8 +83,8 @@ const Motore = (() => {
       partita = { ...nuovaPartita(), ...m.partita };
       if (partita.fase === 'domanda' && partita.aperta) {
         const resto = partita.scadenza ? partita.scadenza - Date.now() : null;
-        if (resto !== null && resto <= 0) chiudiDomanda(true);
-        else if (resto !== null) timerDomanda = setTimeout(chiudiDomanda, resto + 250);
+        if (resto !== null && resto <= 0) scadeTempo(true);
+        else if (resto !== null) timerDomanda = setTimeout(scadeTempo, resto + 250);
       }
       return true;
     } catch (_) {
@@ -112,6 +112,7 @@ const Motore = (() => {
       indice: partita.indice,
       totale: quiz.domande.length,
       aperta: partita.aperta,
+      scaduto: !!partita.scaduto,
       scadenza: partita.scadenza,
       durata: partita.durata,
       giocatori: [...giocatori.values()].map((g) => ({ id: g.id, nome: g.nome, connesso: connessioni(g.id) > 0 })),
@@ -163,17 +164,28 @@ const Motore = (() => {
   function apriDomanda(i) {
     clearTimeout(timerDomanda);
     clearTimeout(timerTutti);
-    Object.assign(partita, { fase: 'domanda', indice: i, aperta: true, svelati: false });
+    Object.assign(partita, { fase: 'domanda', indice: i, aperta: true, scaduto: false, svelati: false });
     if (!partita.risposte[i]) partita.risposte[i] = {};
     const q = quiz.domande[i];
     const sec = q.secondi !== null ? q.secondi : quiz.secondi;
     if (sec > 0) {
       partita.durata = sec * 1000;
       partita.scadenza = Date.now() + sec * 1000;
-      timerDomanda = setTimeout(chiudiDomanda, sec * 1000 + 250);
+      timerDomanda = setTimeout(scadeTempo, sec * 1000 + 250);
     } else {
       partita.durata = null;
       partita.scadenza = null;
+    }
+  }
+
+  // Allo scadere del tempo le risposte restano aperte: chi non ha ancora risposto può farlo
+  // finché la regia non preme Avanti (lo schermo mostra in grande i nomi di chi manca).
+  function scadeTempo(silenzioso) {
+    clearTimeout(timerDomanda);
+    if (partita.fase === 'domanda' && partita.aperta && !partita.scaduto) {
+      partita.scaduto = true;
+      partita.scadenza = null;
+      if (silenzioso !== true) trasmetti();
     }
   }
 
@@ -189,12 +201,20 @@ const Motore = (() => {
 
   function controllaTutti() {
     clearTimeout(timerTutti);
-    if (partita.fase !== 'domanda' || !partita.aperta) return;
+    // Passaggio automatico solo se tutti rispondono entro il tempo; dopo lo scadere si preme Avanti.
+    if (partita.fase !== 'domanda' || !partita.aperta || partita.scaduto) return;
     const r = partita.risposte[partita.indice] || {};
     const connessi = giocatoriConnessi();
     if (connessi.length && connessi.every((g) => r[g.id] !== undefined)) {
-      timerTutti = setTimeout(chiudiDomanda, 1500); // piccolo margine per cambiare idea
+      // Tutti hanno risposto prima dello scadere: dopo un piccolo margine (per cambiare idea e
+      // vedere "Tutti hanno risposto!") si passa da soli alla domanda successiva.
+      // Se invece il tempo scade prima, la domanda si chiude e si va avanti col tasto Avanti.
+      timerTutti = setTimeout(avanzaDaSolo, 2000);
     }
+  }
+
+  function avanzaDaSolo() {
+    if (partita.fase === 'domanda' && partita.aperta && !partita.scaduto) comando('avanti');
   }
 
   // Comandi della regia (schermo grande). Restituisce un messaggio d'errore oppure null.

@@ -76,6 +76,8 @@
   .rev .conta { color: var(--oro-scuro); }
   #sorpresa div { box-shadow: inset 0 0 0 3px var(--oro), 0 20px 60px rgba(0,0,0,.5); }
   #sorpresa b { color: #8f0f22; }
+  .sveglia { display: block; background: var(--oro); color: var(--scuro); border-radius: 14px; padding: 12px 14px; font-weight: 700; animation: pulsa 1.2s infinite; }
+  .sveglia b { color: var(--scuro); }
 </style>
 </head>
 <body>
@@ -265,6 +267,7 @@ function domanda() {
   const mia = miaLocale !== null ? miaLocale : V.mia;
   let stato;
   if (!V.aperta) stato = mia === null ? '<b>Tempo scaduto!</b> Niente risposta stavolta.' : 'Risposte chiuse · <b>guarda lo schermo</b>';
+  else if (V.scaduto) stato = mia === null ? '<span class="sveglia"><b>⏰ Tempo scaduto!</b> Rispondi adesso: aspettano te 👀</span>' : '🔒 Risposta anonima · aspettiamo gli ultimi ritardatari';
   else stato = mia === null ? 'Tocca la tua risposta · 🔒 è <b>anonima</b>' : '🔒 Risposta anonima · puoi cambiare idea finché il tempo non scade';
   return `<div style="flex:1;display:flex;flex-direction:column" class="${V.aperta ? '' : 'chiusa'}">
     <div><div class="alto"><span class="pill">Domanda ${V.indice + 1} di ${V.totale}</span><span class="sec" id="sec"></span></div>

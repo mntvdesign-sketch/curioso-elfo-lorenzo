@@ -50,7 +50,10 @@ I pulsanti sono in basso a destra sullo schermo grande.
 | `←` | Indietro |
 | `F` | Schermo intero |
 
-- Ogni domanda ha un timer; le risposte si chiudono da sole quando scade o quando **tutti hanno risposto**.
+- Ogni domanda ha un timer. Se **tutti rispondono** prima dello scadere, dopo 2 secondi si passa da soli alla domanda successiva.
+  Se il tempo scade e qualcuno non ha risposto, sullo schermo compaiono **in grande i nomi di chi manca**:
+  possono ancora rispondere (domanda e risposte restano visibili) e si va avanti solo premendo **Avanti**.
+- **Chiudi risposte** blocca le risposte senza passare alla domanda successiva.
 - Fino alla chiusura i giocatori possono cambiare idea.
 - Non ci sono risposte giuste o sbagliate: tutte le domande sono soggettive.
 - Nella sala d'attesa puoi cliccare il nome di un giocatore per rimuoverlo, oppure **Svuota sala** per toglierli tutti.

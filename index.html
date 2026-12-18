@@ -127,6 +127,19 @@
   #regia button.primo { background: linear-gradient(160deg, #ecd197, var(--oro)); border-color: var(--oro); }
   #sorpresa div { box-shadow: inset 0 0 0 3px var(--oro), inset 0 0 0 10px var(--rosa-chiaro), inset 0 0 0 11px rgba(162,122,53,.4), 0 30px 120px rgba(0,0,0,.5); }
   #sorpresa b { color: #8f0f22; }
+
+  /* tempo scaduto: nomi di chi deve ancora rispondere */
+  .timer.scaduto .t { font-family: var(--titolo); font-size: 46px; color: var(--oro); animation: pulsa .9s infinite; }
+  .mancano { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 22px; }
+  .mancano .etichetta { font-size: 34px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--oro); }
+  .nomi-grandi { display: flex; flex-wrap: wrap; justify-content: center; gap: .12em .55em; max-width: 1640px; font-family: var(--titolo); font-style: italic; font-weight: 700; line-height: 1.08; color: var(--rosa); }
+  .nomi-grandi span { display: inline-block; animation: batti 1.4s ease-in-out infinite; }
+  @keyframes batti { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); color: var(--oro); } }
+  .domanda-piccola { flex: none; text-align: center; font-size: 38px; margin: 0 auto 18px; max-width: 1600px; text-wrap: balance; opacity: .9; }
+  .griglia-piccola { flex: none; grid-auto-rows: 104px; gap: 16px; }
+  .griglia-piccola .tessera { flex-direction: row; justify-content: flex-start; text-align: left; padding: 14px 30px; gap: 22px; }
+  .griglia-piccola .num { font-size: 48px; }
+  .griglia-piccola .r { font-size: 28px; font-weight: 700; line-height: 1.12; }
 </style>
 </head>
 <body class="regia">
@@ -245,9 +258,11 @@ function domanda() {
   const risp = lista.filter((g) => ok.has(g.id)).length + V.giocatori.filter((g) => !g.connesso && ok.has(g.id)).length;
   const tot = Math.max(lista.length, risp);
   const tutti = tot > 0 && risp >= tot;
+  const mancanti = lista.filter((g) => !ok.has(g.id)).map((g) => g.nome);
   if (!V.aperta) stato = `Risposte chiuse 🔒`;
   else if (tutti) stato = `<span class="tutti"><b>Tutti hanno risposto!</b></span>`;
   else stato = `<b>${risp}</b> di <b>${tot}</b> hanno risposto`;
+  if (V.aperta && V.scaduto && mancanti.length) return ritardatari(q, mancanti);
   const puntini = V.giocatori.length <= 24 ? `<div class="puntini">${V.giocatori.map((g) => `<span class="${ok.has(g.id) ? 'si' : ''}">${esc(g.nome)}</span>`).join('')}</div>` : '';
   return `<div class="${V.aperta ? '' : 'chiusa'}" style="flex:1;display:flex;flex-direction:column;min-height:0">
     <div class="testa">
@@ -262,7 +277,28 @@ function domanda() {
   </div>`;
 }
 
+// Tempo scaduto ma qualcuno non ha ancora risposto: i nomi in grande, la domanda e le risposte restano visibili.
+function ritardatari(q, mancanti) {
+  const n = mancanti.length;
+  const dim = n === 1 ? 170 : n <= 3 ? 120 : n <= 6 ? 88 : n <= 10 ? 64 : 48;
+  return `<div class="ritardo" style="flex:1;display:flex;flex-direction:column;min-height:0">
+    <div class="testa">
+      <span class="pill p-domanda">Domanda ${V.indice + 1} di ${V.totale}</span>
+      ${timerHtml()}
+    </div>
+    <div class="mancano">
+      <span class="etichetta">⏰ Tempo scaduto! ${n === 1 ? 'Manca ancora' : 'Mancano ancora'}</span>
+      <div class="nomi-grandi" style="font-size:${dim}px">${mancanti.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+    </div>
+    <h2 class="titolo domanda-piccola">${esc(q.testo)}</h2>
+    <div class="griglia griglia-piccola">${q.risposte.map((r, i) => `
+      <div class="tessera"><span class="num">${i + 1}</span><span class="r">${esc(r)}</span></div>`).join('')}
+    </div>
+  </div>`;
+}
+
 function timerHtml() {
+  if (V.aperta && V.scaduto) return `<div class="timer stop scaduto"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="#d9b46c" stroke-width="6"/></svg><span class="t">0</span></div>`;
   if (!V.aperta) return `<div class="timer stop"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="rgba(217,180,108,.34)" stroke-width="6"/></svg><span class="t">STOP</span></div>`;
   if (!V.scadenza) return '';
   return `<div class="timer" id="timer"><svg viewBox="0 0 120 120">
