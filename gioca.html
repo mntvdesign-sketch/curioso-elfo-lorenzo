@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3b1e25">
+<meta name="theme-color" content="#4d0812">
 <title>Il Curioso Elfo Lorenzo</title>
 <link rel="stylesheet" href="stile.css">
 <style>
@@ -25,7 +25,7 @@
   form { width: 100%; display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
   input { width: 100%; font: inherit; font-size: 24px; font-weight: 700; padding: 18px 22px; border-radius: 18px; border: 2px solid var(--rosa); background: transparent; color: var(--rosa); text-align: center; outline: none; }
   input::placeholder { color: var(--rosa); opacity: .45; }
-  input:focus { background: rgba(243, 201, 195, .08); }
+  input:focus { background: rgba(217, 180, 108, .1); }
   .bottone { width: 100%; font-size: 22px; font-weight: 800; padding: 18px; border-radius: 18px; background: var(--rosa); color: var(--scuro); }
   .bottone:disabled { opacity: .5; }
   .link { font-size: 15px; font-weight: 700; text-decoration: underline; opacity: .7; padding: 8px; }
@@ -53,7 +53,7 @@
   .rev .nessuno { font-size: 14px; opacity: .5; }
   .rev .mia { box-shadow: 0 0 0 4px var(--fondo), 0 0 0 7px var(--rosa); }
   .svela .rev .nomi .chip { animation: entra .5s both; }
-  #sorpresa { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(59, 30, 37, .7); pointer-events: none; z-index: 9; opacity: 0; }
+  #sorpresa { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(52, 4, 11, .72); pointer-events: none; z-index: 9; opacity: 0; }
   #sorpresa.on { animation: sorpresa 4.2s ease both; }
   #sorpresa div { background: var(--rosa); color: var(--scuro); border-radius: 26px; padding: 34px 28px; text-align: center; }
   #sorpresa b { display: block; font-family: var(--titolo); font-size: 52px; line-height: 1; }
@@ -62,6 +62,20 @@
 
   #rete { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); background: var(--rosa); color: var(--scuro); font-weight: 800; font-size: 14px; padding: 8px 16px; border-radius: 999px; display: none; z-index: 5; }
   #rete.on { display: block; }
+
+  /* tocchi Friendsmas (oro) */
+  .sec, .grande { color: var(--oro); }
+  .grande { font-style: italic; }
+  .barra i { background: var(--oro); }
+  .testo b { color: var(--oro); }
+  input { border-color: var(--oro); }
+  .bottone { background: linear-gradient(160deg, #ecd197, var(--oro)); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  h1.titolo::after { content: ''; display: block; height: 20px; margin: 14px auto 0; width: 220px;
+    background: var(--stella) no-repeat center / 20px, linear-gradient(90deg, transparent, var(--oro) 25%, var(--oro) 42%, transparent 45%, transparent 55%, var(--oro) 58%, var(--oro) 75%, transparent) no-repeat center / 100% 1.5px; }
+  .scelte.ha .scelta.mia, .rev .mia { box-shadow: 0 0 0 4px var(--fondo), 0 0 0 7px var(--oro); }
+  .rev .conta { color: var(--oro-scuro); }
+  #sorpresa div { box-shadow: inset 0 0 0 3px var(--oro), 0 20px 60px rgba(0,0,0,.5); }
+  #sorpresa b { color: #8f0f22; }
 </style>
 </head>
 <body>

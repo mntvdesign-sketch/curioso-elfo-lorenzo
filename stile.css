@@ -7,6 +7,19 @@
   font-display: swap;
 }
 @font-face {
+  font-family: 'Playfair';
+  src: url(fonts/playfair.woff2) format('woff2');
+  font-weight: 500 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Playfair';
+  src: url(fonts/playfair-italic.woff2) format('woff2');
+  font-weight: 500 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
   font-family: 'Figtree';
   src: url(fonts/figtree.woff2) format('woff2');
   font-weight: 300 900;
@@ -14,21 +27,28 @@
 }
 
 :root {
-  --fondo: #3b1e25;
-  --fondo-2: #4a2830;
-  --rosa: #f3c9c3;
-  --rosa-chiaro: #f8ddd9;
-  --scuro: #3b1e25;
-  --muto: #a3848a;
-  --linea: rgba(243, 201, 195, 0.28);
-  --titolo: 'Bricolage', 'Arial Black', system-ui, sans-serif;
+  /* Palette "Friendsmas Soirée": velluto rosso, crema e oro */
+  --fondo: #4d0812;          /* rosso velluto scuro */
+  --fondo-2: #6e1020;        /* rosso velluto chiaro (riflessi) */
+  --rosa: #f7ecd8;           /* crema: testo principale (nome storico della variabile) */
+  --rosa-chiaro: #fff8ec;
+  --oro: #d9b46c;            /* oro: dettagli, etichette, numeri */
+  --oro-scuro: #a27a35;
+  --scuro: #3f0610;          /* testo sulle tessere crema */
+  --muto: #a27a35;
+  --linea: rgba(217, 180, 108, 0.34);
+  --titolo: 'Playfair', 'Didot', 'Bodoni 72', Georgia, serif;
   --testo: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* rametto di bacche (decorazione natalizia) */
+  --bacche: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cdefs%3E%3CradialGradient id='b' cx='35%25' cy='30%25' r='70%25'%3E%3Cstop offset='0' stop-color='%23ff6b6b'/%3E%3Cstop offset='.45' stop-color='%23c0182c'/%3E%3Cstop offset='1' stop-color='%23660410'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg fill='none' stroke='%23c9a25e' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M10 230 C60 180 110 120 200 40'/%3E%3Cpath d='M70 168 C64 140 70 118 86 100'/%3E%3Cpath d='M112 122 C130 112 150 112 170 120'/%3E%3Cpath d='M150 82 C148 62 154 44 168 30'/%3E%3Cpath d='M40 200 C30 186 22 170 22 150'/%3E%3C/g%3E%3Cg fill='url(%23b)'%3E%3Ccircle cx='86' cy='100' r='8'/%3E%3Ccircle cx='74' cy='110' r='7'/%3E%3Ccircle cx='92' cy='116' r='6.5'/%3E%3Ccircle cx='170' cy='120' r='8'/%3E%3Ccircle cx='158' cy='130' r='6.5'/%3E%3Ccircle cx='178' cy='133' r='6'/%3E%3Ccircle cx='168' cy='30' r='7.5'/%3E%3Ccircle cx='156' cy='38' r='6.5'/%3E%3Ccircle cx='176' cy='44' r='6'/%3E%3Ccircle cx='200' cy='40' r='7'/%3E%3Ccircle cx='22' cy='150' r='7.5'/%3E%3Ccircle cx='12' cy='162' r='6'/%3E%3Ccircle cx='32' cy='164' r='6'/%3E%3C/g%3E%3C/svg%3E");
+  /* stellina dorata a quattro punte */
+  --stella: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 0 C21 14 26 19 40 20 C26 21 21 26 20 40 C19 26 14 21 0 20 C14 19 19 14 20 0Z' fill='%23e8c987'/%3E%3C/svg%3E");
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
-  background: var(--fondo);
+  background-color: var(--fondo);
   color: var(--rosa);
   font-family: var(--testo);
   font-weight: 600;
@@ -36,9 +56,26 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Sfondo: velluto rosso con riflessi, un rametto di bacche e stelline dorate.
+   Gli strati decorativi (--deco) cambiano tra schermo grande e telefoni. */
+body {
+  --velluto:
+    linear-gradient(115deg, transparent 18%, rgba(255, 255, 255, .045) 30%, transparent 42%, transparent 58%, rgba(255, 255, 255, .035) 70%, transparent 82%),
+    radial-gradient(ellipse 70% 60% at 25% 15%, var(--fondo-2), transparent 70%),
+    radial-gradient(ellipse 60% 60% at 85% 95%, #5e0c19, transparent 70%),
+    linear-gradient(160deg, #560a15, #34040b);
+  background:
+    var(--stella) no-repeat right 5% top 46% / 14px,
+    var(--stella) no-repeat left 7% top 62% / 12px,
+    var(--bacche) no-repeat left -46px bottom -46px / 140px,
+    var(--velluto);
+  background-attachment: fixed;
+}
+
 .pill {
   display: inline-block;
-  border: 2px solid var(--rosa);
+  border: 1.5px solid var(--oro);
+  color: var(--oro);
   border-radius: 999px;
   font-family: var(--testo);
   font-weight: 700;
@@ -49,21 +86,23 @@ html, body {
 
 .titolo {
   font-family: var(--titolo);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
   color: var(--rosa);
 }
 
 .tessera {
-  background: var(--rosa);
+  background: linear-gradient(160deg, var(--rosa-chiaro), var(--rosa) 60%, #efdfc2);
   color: var(--scuro);
   border-radius: 22px;
+  box-shadow: inset 0 0 0 2px rgba(162, 122, 53, .55), inset 0 0 0 7px rgba(255, 248, 236, .9), inset 0 0 0 8px rgba(162, 122, 53, .3), 0 14px 40px rgba(0, 0, 0, .28);
 }
 
 .num {
   font-family: var(--titolo);
-  font-weight: 800;
+  font-style: italic;
+  font-weight: 700;
   color: var(--muto);
   line-height: 1;
 }
